@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns:shiro="http://www.pollix.at/thymeleaf/shiro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>验证码</title>
+    <link th:href="@{/layui-v2.13.7/layui/css/layui.css}" rel="stylesheet">
+    <link rel="shortcut icon" type="image/x-icon" href="https://huanzi-qch.github.io/file-server/images/logo.png">
+    <style>
+        html, body {
+            height: 100%;
+            background-color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+        }
+        .captcha-box {
+            margin-top: -150px;
+            width: 200px;
+            text-align: center;
+        }
+        .captcha-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        .captcha-img-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+        #captchaImg {
+            height: 40px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        #refreshCaptcha {
+            color: #009688;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .captcha-input {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        .submit-btn {
+            width: 100%;
+            height: 45px;
+            background-color: #2F80ED;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<div class="captcha-box">
+    <div class="captcha-title">操作频繁，请输入验证码</div>
+    <div class="captcha-img-wrap">
+        <img id="captchaImg" src="/captcha/captchaImage" alt="验证码">
+        <span id="refreshCaptcha">刷新</span>
+    </div>
+    <input type="text" class="layui-input captcha-input" id="captchaCode" placeholder="请输入验证码">
+    <button class="submit-btn" id="submitBtn">确认</button>
+</div>
+<script th:src="@{/jquery/jquery-4.0.0.min.js}"></script>
+<script th:src="@{/layui-v2.13.7/layui/layui.js}"></script>
+<script th:inline="javascript">
+    layui.use(['layer', 'jquery'], function () {
+        var layer = layui.layer;
+        var $ = layui.jquery;
+
+        // 刷新验证码
+        function refreshCaptcha() {
+            $('#captchaImg').attr('src', '/captcha/captchaImage?type=char&t=' + new Date().getTime());
+        }
+
+        $('#captchaImg').on('click', refreshCaptcha);
+        $('#refreshCaptcha').on('click', refreshCaptcha);
+
+        // 提交验证
+        $('#submitBtn').on('click', function () {
+            var captchaCode = $('#captchaCode').val().trim();
+            if (!captchaCode) {
+                layer.msg('请输入验证码', {icon: 2});
+                return;
+            }
+
+            $.ajax({
+                url: '/checkCaptcha',
+                type: 'POST',
+                data: {
+                    captchaCode: captchaCode
+                },
+                success: function (res) {
+                    if (res.code === 0) {
+                        layer.msg(res.msg, {icon: 1, time: 1000}, function () {
+                            window.location.href = "/index.html"
+                        });
+                    } else {
+                        layer.msg(res.msg, {icon: 2});
+                        refreshCaptcha();
+                        $('#captchaCode').val('');
+                    }
+                },
+                error: function () {
+                    layer.msg('验证失败，请稍后重试', {icon: 2});
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>
